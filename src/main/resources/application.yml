@@ -1,11 +1,52 @@
 server:
-  port: 8080
+  port: 8081
   servlet:
     context-path: /SecurityAnalysis
 
+#prometheus对外暴露哪些指标
+management:
+  endpoints:
+    web:
+      exposure:
+        include: "*"
+  #激活promethues并转换为对应的promethues数据
+  endpoint:
+    prometheus:
+      enabled: true
+    health:
+      show-details: always
+  #允许对应的数据指标被导出
+  metrics:
+    export:
+      prometheus:
+        enabled: true
+
 spring:
-  resources:
-    static-locations: classpath:static
+  application:
+    name: security-analysis
+  kafka:
+    bootstrap-servers: 172.26.8.102:9092,172.26.8.102:9093,172.26.8.102:9091
+      # Kafka Producer 配置项
+    producer:
+      acks: 1 # 0-不应答。1-leader 应答。all-所有 leader 和 follower 应答。
+      retries: 3 # 发送失败时，重试发送的次数
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer # 消息的 key 的序列化
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer # 消息的 value 的序列化
+    consumer:
+      auto-offset-reset: earliest # 设置消费者分组最初的消费进度为 earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      group-id: my-group
+      properties:
+        spring:
+          json:
+            trusted:
+              packages: com.artisan.springkafka.domain,com.szq.securityanalysis.service.kafka
+      # Kafka Consumer Listener 监听器配置
+    listener:
+      missing-topics-fatal: false # 消费监听接口监听的主题不存在时，默认会报错。所以通过设置为 false ，解决报错
+#  resources:
+#    static-locations: classpath:resource/, classpath:static/
   data:
     mongodb:
       #主机地址
@@ -15,3 +56,22 @@ spring:
 #      port: 27017
       #或者uri访问
       uri: mongodb://localhost:27017/security
+      auto-index-creation: false
+  datasource:
+    username: SECURITYANALYSIS
+    password: SECURITYANALYSIS123
+    url: jdbc:dm://localhost:5236
+    driver-class-name: dm.jdbc.driver.DmDriver
+    druid:
+      initial-size: 5
+      min-idle: 5
+      test-on-borrow: false
+      test-while-idle: true
+      validation-query: select 1
+
+langchain4j:
+  open-ai:
+    chat-model:
+      base-url: http://localhost:8000/v1
+      api-key: 123
+      model-name: qwen3-1.7b

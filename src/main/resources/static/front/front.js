@@ -1,0 +1,3 @@
+const front = {
+    backend : "/SecurityAnalysis/"
+}

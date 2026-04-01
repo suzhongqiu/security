@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Vue基础</title>
+    <title>证券分析首页</title>
 </head>
 <body>
 <!--<div id="app">-->
@@ -13,11 +13,12 @@
 <script src="js/echarts.js"></script>
 <script src="js/jquery-3.6.0.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+<script src="front/front.js"></script>
 <script type="text/javascript">
     var myvue = new Vue({
         el: "#main",
         data: {
-             data:[]
+            data: {}
         },
         watch:{
           data(val){
@@ -31,6 +32,9 @@
         // },
         methods: {
             draw(val){
+                let val1 = val.minusData
+                let val2 = val.twoData
+                let val3 = val.tenData
                 let myChart = echarts.init(document.getElementById('main'));
                 const option = {
                     tooltip: {
@@ -45,7 +49,14 @@
                     },
                     title: {
                         left: 'center',
-                        text: 'Large Ara Chart'
+                        text: '美国国债收益率'
+                    },
+                    legend:{
+                        show: true,
+                        orient: 'vertical',
+                        right: 10,
+                        top: 20,
+                      data: ['10年期国债收益率与2年期之差', '2年期国债收益率', '10年期国债收益率']
                     },
                     toolbox: {
                         feature: {
@@ -83,14 +94,33 @@
                     ],
                     series: [
                         {
-                            name: '百分比',
+                            name: '10-2差值',
                             type: 'line',
                             smooth: true,
                             symbol: 'none',
-                            lineStyle: {width:2},
+                            lineStyle: {width:2, color:'red'},
                             areaStyle: {opacity:0},
-                            data: val
+                            data: val1
+                        },
+                        {
+                            name: '2年期',
+                            type: 'line',
+                            smooth: true,
+                            symbol: 'none',
+                            lineStyle: {width:2, color: 'green'},
+                            areaStyle: {opacity:0},
+                            data: val2
+                        },
+                        {
+                            name: '10年期',
+                            type: 'line',
+                            smooth: true,
+                            symbol: 'none',
+                            lineStyle: {width:2, color: 'blue'},
+                            areaStyle: {opacity:0},
+                            data: val3
                         }
+
                     ]
                 };
                 myChart.setOption(option);
@@ -108,21 +138,47 @@
             initChart: function () {
                 let that = this
                 $.ajax({
-                    url: "usEconomic/get10Minus2YearRates",
+                    url:  front.backend + "usEconomic/get10Minus2YearRates",
                     type: "get",
                     success: function (res) {
                         console.log(res)
                         if(res.responseCode == 200) {
                             if(res.result != null) {
                                 let rowDataList = res.result
-                                let myData = []
-                                for (let rowData of rowDataList) {
+                                let minusIndex = rowDataList.minusIndex
+                                let twoYearIndex = rowDataList.twoYearIndex
+                                let tenYearIndex = rowDataList.tenYearIndex
+                                let minusData = []
+                                let twoData = []
+                                let tenData = []
+                                for (let rowData of minusIndex) {
                                     let str = rowData.date;
                                     str = str.replace("/-/g","/")
                                     date = new Date(str)
-                                    myData.push([+date, rowData.percent])
+                                    minusData.push([+date, rowData.percent])
                                 }
-                                that.data = myData
+                                for (let rowData of twoYearIndex) {
+                                    let str = rowData.date;
+                                    str = str.replace("/-/g","/")
+                                    date = new Date(str)
+                                    twoData.push([+date, rowData.percent])
+                                }
+                                for (let rowData of tenYearIndex) {
+                                    let str = rowData.date;
+                                    str = str.replace("/-/g","/")
+                                    date = new Date(str)
+                                    tenData.push([+date, rowData.percent])
+                                }
+
+                                that.data = {
+                                    "minusData": minusData,
+                                    "twoData": twoData,
+                                    "tenData": tenData
+                                }
+
+                                // that.tenData = tenData
+                                // that.twoData = twoData
+                                // that.minusData = minusData
                                 // console.log(that.data)
                             }
                         }

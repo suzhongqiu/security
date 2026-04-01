@@ -39,6 +39,31 @@ public class UsEconomicController {
      @Autowired
     UsCrawDataService usCrawDataService;
 
+     // @PostConstruct
+     public void crawlAll() throws InterruptedException {
+         /**
+          * 爬两年期和十年期的剪刀差
+          */
+         log.info("***************** 开始爬两年期和十年期的剪刀差 ************");
+         save10Minus2YearRates();
+         // Thread.sleep(500);
+         /**
+          * 爬取美国十年期国债收益率
+          */
+         log.info("***************** 开始爬美国十年期国债收益率 ************");
+         save10YearTreasure();
+
+         log.info("***************** 开始爬美国十年期国债收益率 ************");
+         save2YearTreasure();
+         // Thread.sleep(500);
+         /**
+          * 爬取美国资产负债表
+          */
+         log.info("***************** 开始爬取美国资产负债表 ************");
+         saveTotalAssets();
+         log.info("***************** 本次爬取更新结束 ************");
+     }
+
     @GetMapping("/save10Minus2YearRates")
     @ApiOperation("爬取十年期和两年期国债收益率差值")
     public RequestResult save10Minus2YearRates(){
@@ -86,12 +111,19 @@ public class UsEconomicController {
     @ApiOperation("获得十年期和两年期国债收益率差值以及十年期和两年期国债")
     public RequestResult get10Minus2YearRates(){
         try {
-            JSONObject tenYearTreasureMinus2Years = usCrawDataService.queryAllTenYearTreasureMinus2();
-            return new RequestResult(ResponseCode.OK, tenYearTreasureMinus2Years, "success");
+            JSONObject treasure = usCrawDataService.queryAllTenYearTreasureMinus2();
+            return new RequestResult( ResponseCode.OK, treasure, "success");
         } catch (Exception e) {
             e.printStackTrace();
-            return new RequestResult(ResponseCode.INTERNAL_ERROR, null, e.getMessage());
+            log.error("Exception: ", e);
+            return new RequestResult(ResponseCode.INTERNAL_ERROR, null, "接口访问失败");
         }
+    }
+
+    @GetMapping("/getUsTotalAssets")
+    @ApiOperation("查询美联储资产负债表")
+    public RequestResult getUsTotalAssets(){
+        return null;
     }
 
 

@@ -88,6 +88,10 @@ public class UsCrawDataServiceImpl implements UsCrawDataService {
         return resJs;
     }
 
+    public JSONObject queryUsTotalAssets(){
+        return null;
+    }
+
     @Override
     public void saveTenYearTreasure(Map<Date, Double> rawDataMap) {
         List<TenYearTreasure> insertList = new ArrayList<>();

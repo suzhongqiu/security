@@ -1,5 +1,6 @@
 package com.szq.securityanalysis.controller;
 
+import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import com.alibaba.fastjson.TypeReference;
 import com.szq.securityanalysis.common.constant.Constant;
@@ -7,7 +8,21 @@ import com.szq.securityanalysis.common.response.RequestResult;
 import com.szq.securityanalysis.common.response.ResponseCode;
 import com.szq.securityanalysis.pojo.article.Comment;
 import com.szq.securityanalysis.service.CommentService;
+import com.szq.securityanalysis.service.kafka.KafkaConsumerService;
+import com.szq.securityanalysis.service.kafka.KafkaProducerService;
+import dev.langchain4j.data.message.SystemMessage;
+import dev.langchain4j.model.chat.request.ChatRequest;
+import dev.langchain4j.model.chat.response.ChatResponse;
+import dev.langchain4j.model.openai.OpenAiChatModel;
+import io.swagger.annotations.Api;
+import io.swagger.annotations.ApiOperation;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.http.HttpEntity;
+import org.apache.http.client.methods.CloseableHttpResponse;
+import org.apache.http.client.methods.HttpGet;
+import org.apache.http.impl.client.CloseableHttpClient;
+import org.apache.http.impl.client.HttpClients;
+import org.apache.http.util.EntityUtils;
 import org.jsoup.Connection;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
@@ -19,6 +34,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import javax.annotation.Resource;
 import java.io.IOException;
 import java.net.URL;
 import java.text.SimpleDateFormat;
@@ -32,10 +48,35 @@ import java.util.*;
  */
 @RestController
 @RequestMapping("/test")
+@Api(tags = "测试用")
 @Slf4j
 public class TestController {
     @Autowired
     private CommentService commentService;
+
+    @Resource
+    OpenAiChatModel chatModel;
+
+    @Resource
+    KafkaProducerService kafkaProducerService;
+
+    @Resource
+    KafkaConsumerService kafkaConsumerService;
+
+    @GetMapping("/chat")
+    @ApiOperation("测试聊天")
+    private RequestResult chat(@RequestParam("question")String question){
+        try {
+            ChatResponse charResponse = chatModel.chat(ChatRequest.builder()
+                    .messages(SystemMessage.from(question)).build());
+            return new RequestResult(ResponseCode.OK, charResponse.aiMessage().text(), "success");
+        } catch (Exception e) {
+            // e.printStackTrace();
+            log.error("Exception:",e);
+            return new RequestResult(ResponseCode.OK, "", "fail");
+        }
+    }
+
 
     private Queue<String> workQueue = new LinkedList<>();
     // public void go() throws Exception {
@@ -220,6 +261,45 @@ public class TestController {
 
     }
 
+
+    public void testCrow() throws IOException {
+        // String url = "https://baike.baidu.com/view/1";
+        // Connection connection = Jsoup.connect(url).ignoreHttpErrors(true).ignoreContentType(true)
+        //         .header("Content-Type", "application/json; charset=UTF-8");
+        // connection.header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/100.0.4896.127 Safari/537.36");
+        // Document document = connection.get();
+        // System.out.println(document);
+
+        // HttpGet httpGet = buildHttpGet(url, map);
+        //
+        //         //设置header信息
+        //          httpGet.setHeader("Content-Type", "text/xml;charset=UTF-8");
+        //          httpGet.setHeader("User-Agent", "Mozilla/5.0 (Windows NT 6.1; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/59.0.3071.115 Safari/537.36");
+        //
+        //          try {
+        //                  CloseableHttpResponse response = client.execute(httpGet);//执行请求操作，并拿到结果（同步阻塞）
+        //                  HttpEntity entity = response.getEntity();//获取结果实体
+        //                  if (entity != null) {
+        //                          body = EntityUtils.toString(entity, encoding);//按指定编码转换结果实体为String类型
+        //                      }
+        //                  EntityUtils.consume(entity);
+        //                  response.close();//释放链接
+        //              } catch (IOException e) {
+        //                  e.printStackTrace();
+        //              }
+        CloseableHttpClient httpclient= HttpClients.createDefault(); //创建浏览器实列
+        HttpGet httpget=new HttpGet("https://baike.baidu.com/view/1"); //创建get实列
+        httpget.setHeader("User-Agent", "Mozilla/5.0 (Windows NT 6.1; Win64; x64; rv:50.0) Gecko/20100101 Firefox/50.0");
+        CloseableHttpResponse response=null;
+        response=httpclient.execute(httpget);
+        HttpEntity entity=response.getEntity();
+        System.out.println("输出实体："+ EntityUtils.toString(entity,"utf-8"));
+        response.close();
+        httpclient.close();
+
+
+    }
+
     @GetMapping("/getDateTime")
     public RequestResult getDateTime(@RequestParam("dateTime")Long dateTime) {
         Date date = new Date(dateTime);
@@ -273,6 +353,94 @@ public class TestController {
         return new RequestResult(ResponseCode.OK, commentList, "success");
     }
 
+
+
+
+
+    /***********************************************************  等额本息  ************************************************************/
+
+
+    /** 功能描述: <br>  等额本息每月还款数额一致
+     * <> 等额本息计算       第一个月，假设总额为S, 月利率为mR, 总还款月数为n, 每月还款金额为x:
+     *                     第一个月后剩余： S(1+mR)-x
+     *                     第二个月后剩余： (S(1+mR)-x)(1+mR)-x = S(1+mR)^2-x((1+mR) + 1)
+     *                     第三个月后剩余： (S(1+mR)^2-x((1+mR) + 1))(1+mR) - x = S(1+mR)^3-x((1+mR)^2+(1+mR)+1)
+     *                     第n个月后剩余：  S(1+mR)^n-x((1+mR)^(n-1) + (1+mR)^(n-2) +  ... + (1+mR) + 1) = S(1+mR)^n - x( (1-(1+mR)^(n-1))/(1-1-mR)  )
+     *                                                                                                = S(1+mR)^n - x( ((1+mR)^n -1)/mR )
+     *                     要求第n个月后还完，即剩余还款额度为 S(1+mR)^n - x( ((1+mR)^n -1)/mR ) = 0
+     *                     即： x = S(1+mR)^n/( ((1+mR)^n -1)/mR )
+     *                         x  = S(1+mR)^n*mR / ((1+mR)^n -1)
+     *
+     *                     第一个月还的本金：S-S(1+mR)+x = x-SmR ， 利息： SmR
+     *                     第二个月还的本金: S(1+mR)-x -[ S(1+mR)^2 - x[(1+mR) +1] ] = S(1+mR)-x - S(1+mR)^2 + x[(1+mR) +1] = (S+x)(1+mR) - S(1+mR)^2
+     *                                                                            = (S+x - S -SmR)(1+mR) = (x-SmR)(1+mR),   利息： x-(x-SmR)(1+mR) = x-[x + xmR - SmR -SmR^2]
+     *                                                                                                                           =mR(SmR+S - x) = SmR + mR(SmR-x) 注意到SmR<=x
+     *                     第三个月还的本金： -[ S(1+mR)^3-x((1+mR)^2+(1+mR)+1) ] + [ S(1+mR)^2-x((1+mR) + 1) ] = -S(1+mR)^3 + x(1+mR)^2 + S(1+mR)^2
+     *                                                                                                  = (-S-SmR +x +S)(1+mR)^2
+     *                                                                                                  = (x-SmR)(1+mR)^2
+     *                    假设第i月还的本金为 a : a = (x-SmR)(1+mR)^(i-1) , 利息为：x - a;
+     * @return:
+     * @author: szq
+     * @Date: 2023/6/6 21:53
+     */
+    @GetMapping("/getBenxiPerMonth")
+    @ApiOperation("获取等额本息每月值")
+    public RequestResult getBenxiPerMonth(int total, int year, double rate) {
+        double month = year * 12;
+        double mRate = rate/100/12;
+        total = total*10000;
+        double x = total*Math.pow(1+mRate, month)*mRate/(Math.pow(1+mRate, month)-1);
+
+
+        return new RequestResult(ResponseCode.OK, x, "success");
+    }
+
+
+
+
+    /***********************************************************  等额本金  ************************************************************/
+
+
+    /** 功能描述: <br> 等额本金是指每月还款本金数量一致
+     * <> 等额本金计算       第一个月，假设总额为S, 月利率为mR, 总还款月数为n, 每月还款金额为x:
+     *                     第一个月还款： S*mR + S/n
+     *                     第二个月还款： (S-S/n)*mR + S/n
+     *                     第三个月还款： (S-2S/n)*mR + S/n
+     * @return:
+     * @author: szq
+     * @Date: 2023/6/6 21:53
+     */
+    @GetMapping("/getBenjinEveryMonth")
+    @ApiOperation("计算等额本金每月还款数额")
+    public RequestResult getBenjinEveryMonth(int total, int year, double rate){
+        JSONArray resArr = new JSONArray();
+        int month = year * 12;
+        double mRate = rate/100/12;
+        total = total*10000;
+        for (int i = 0; i < month; i++) {
+            double x = (total-total*i/month)*mRate + total/month;
+            JSONObject tempJs = new JSONObject();
+            tempJs.put("month",i+1);
+            tempJs.put("value",x);
+            resArr.add(tempJs);
+        }
+        List<Integer> res = new ArrayList<>();
+        return new RequestResult(ResponseCode.OK, resArr, "success");
+    }
+
+    @GetMapping("/produceKafka")
+    @ApiOperation("卡夫卡生产一个消息")
+    public RequestResult produceKafka(String message){
+        kafkaProducerService.sendMessage(message);
+        return new RequestResult(ResponseCode.OK, null, "success");
+    }
+
+    @GetMapping("/consumeKafka")
+    @ApiOperation("卡夫卡消费一个消息")
+    public RequestResult consumeKafka(String message){
+        // kafkaConsumerService.listen(message);
+         return new RequestResult(ResponseCode.OK, null, "success");
+    }
 
 
 }

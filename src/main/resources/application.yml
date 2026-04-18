@@ -24,6 +24,17 @@ management:
 spring:
   application:
     name: security-analysis
+  redis:
+    # Redis单机模式配置（默认）
+    host: 127.0.0.1
+    port: 6379
+    password: redis123
+    timeout: 3000
+    database: 0
+    # Redis集群模式配置（如需使用集群，注释掉上面的单机配置，启用下面的集群配置）
+    cluster:
+      nodes: 172.26.8.102:7001,172.26.8.102:7002,172.26.8.102:7003,172.26.8.102:7004,172.26.8.102:7005,172.26.8.102:7000
+      max-redirects: 3
   kafka:
     bootstrap-servers: 172.26.8.102:9092,172.26.8.102:9093,172.26.8.102:9091
       # Kafka Producer 配置项

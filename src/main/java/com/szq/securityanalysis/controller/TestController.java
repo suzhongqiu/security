@@ -14,8 +14,8 @@ import dev.langchain4j.data.message.SystemMessage;
 import dev.langchain4j.model.chat.request.ChatRequest;
 import dev.langchain4j.model.chat.response.ChatResponse;
 import dev.langchain4j.model.openai.OpenAiChatModel;
-import io.swagger.annotations.Api;
-import io.swagger.annotations.ApiOperation;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.http.HttpEntity;
 import org.apache.http.client.methods.CloseableHttpResponse;
@@ -48,7 +48,7 @@ import java.util.*;
  */
 @RestController
 @RequestMapping("/test")
-@Api(tags = "测试用")
+@Tag(name = "测试用")
 @Slf4j
 public class TestController {
     @Autowired
@@ -64,8 +64,8 @@ public class TestController {
     KafkaConsumerService kafkaConsumerService;
 
     @GetMapping("/chat")
-    @ApiOperation("测试聊天")
-    private RequestResult chat(@RequestParam("question")String question){
+    @Operation(summary = "测试聊天")
+    public RequestResult chat(@RequestParam("question") String question){
         try {
             ChatResponse charResponse = chatModel.chat(ChatRequest.builder()
                     .messages(SystemMessage.from(question)).build());
@@ -301,7 +301,8 @@ public class TestController {
     }
 
     @GetMapping("/getDateTime")
-    public RequestResult getDateTime(@RequestParam("dateTime")Long dateTime) {
+    @Operation(summary = "获取日期时间")
+    public RequestResult getDateTime(@RequestParam("dateTime") Long dateTime) {
         Date date = new Date(dateTime);
         SimpleDateFormat sdf1 = new SimpleDateFormat("yyyy-MM-dd");
         String strDate1 = sdf1.format(date);
@@ -330,7 +331,8 @@ public class TestController {
     }
 
     @GetMapping("/a")
-    public boolean testA(@RequestParam("str")String str) {
+    @Operation(summary = "测试A")
+    public boolean testA(@RequestParam("str") String str) {
         // Date date = new Date(dateTime);
         // SimpleDateFormat sdf1 = new SimpleDateFormat("yyyy-MM-dd");
         // String strDate1 = sdf1.format(date);
@@ -348,6 +350,7 @@ public class TestController {
     }
 
     @GetMapping("/getAllComment")
+    @Operation(summary = "获取所有评论")
     public RequestResult getAllComment() {
         List<Comment> commentList = commentService.findCommentList();
         return new RequestResult(ResponseCode.OK, commentList, "success");
@@ -384,8 +387,10 @@ public class TestController {
      * @Date: 2023/6/6 21:53
      */
     @GetMapping("/getBenxiPerMonth")
-    @ApiOperation("获取等额本息每月值")
-    public RequestResult getBenxiPerMonth(int total, int year, double rate) {
+    @Operation(summary = "获取等额本息每月值")
+    public RequestResult getBenxiPerMonth(@RequestParam("total") int total, 
+                                          @RequestParam("year") int year, 
+                                          @RequestParam("rate") double rate) {
         double month = year * 12;
         double mRate = rate/100/12;
         total = total*10000;
@@ -411,8 +416,10 @@ public class TestController {
      * @Date: 2023/6/6 21:53
      */
     @GetMapping("/getBenjinEveryMonth")
-    @ApiOperation("计算等额本金每月还款数额")
-    public RequestResult getBenjinEveryMonth(int total, int year, double rate){
+    @Operation(summary = "计算等额本金每月还款数额")
+    public RequestResult getBenjinEveryMonth(@RequestParam("total") int total, 
+                                             @RequestParam("year") int year, 
+                                             @RequestParam("rate") double rate){
         JSONArray resArr = new JSONArray();
         int month = year * 12;
         double mRate = rate/100/12;
@@ -429,17 +436,27 @@ public class TestController {
     }
 
     @GetMapping("/produceKafka")
-    @ApiOperation("卡夫卡生产一个消息")
-    public RequestResult produceKafka(String message){
+    @Operation(summary = "卡夫卡生产一个消息")
+    public RequestResult produceKafka(@RequestParam("message") String message){
         kafkaProducerService.sendMessage(message);
         return new RequestResult(ResponseCode.OK, null, "success");
     }
 
     @GetMapping("/consumeKafka")
-    @ApiOperation("卡夫卡消费一个消息")
-    public RequestResult consumeKafka(String message){
+    @Operation(summary = "卡夫卡消费一个消息")
+    public RequestResult consumeKafka(@RequestParam("message") String message){
         // kafkaConsumerService.listen(message);
          return new RequestResult(ResponseCode.OK, null, "success");
+    }
+
+    @GetMapping("/userPartition")
+    @Operation(summary = "测试kafka自定义分片器")
+    public RequestResult consumeKafka(@RequestParam("message") String message,
+                                      @RequestParam("user")String user,
+                                      @RequestParam("topic")String topic){
+        // kafkaConsumerService.listen(message);
+        kafkaProducerService.sendCommonMessage(topic, user, message);
+        return new RequestResult(ResponseCode.OK, null, "success");
     }
 
 

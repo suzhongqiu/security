@@ -33,4 +33,9 @@ public class KafkaProducerService {
         return result ;
 
     }
+
+    public void sendCommonMessage(String topic, String userId,String message){
+        ListenableFuture<SendResult<Object, Object>> send = kafkaTemplate.send(topic, userId, message);
+        return;
+    }
 }

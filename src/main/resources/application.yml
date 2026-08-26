@@ -1,5 +1,5 @@
 server:
-  port: 8081
+  port: 8091
   servlet:
     context-path: /SecurityAnalysis
 
@@ -43,11 +43,14 @@ spring:
       retries: 3 # 发送失败时，重试发送的次数
       key-serializer: org.apache.kafka.common.serialization.StringSerializer # 消息的 key 的序列化
       value-serializer: org.springframework.kafka.support.serializer.JsonSerializer # 消息的 value 的序列化
+      properties:
+        partitioner.class: com.szq.securityanalysis.common.config.kafka.EventPartition
     consumer:
       auto-offset-reset: earliest # 设置消费者分组最初的消费进度为 earliest
       key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
       value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
       group-id: my-group
+      enable-auto-commit: false # 禁用自动提交，启用手动提交
       properties:
         spring:
           json:
@@ -56,6 +59,7 @@ spring:
       # Kafka Consumer Listener 监听器配置
     listener:
       missing-topics-fatal: false # 消费监听接口监听的主题不存在时，默认会报错。所以通过设置为 false ，解决报错
+      ack-mode: manual_immediate # 设置手动确认模式
 #  resources:
 #    static-locations: classpath:resource/, classpath:static/
   data:
@@ -86,3 +90,15 @@ langchain4j:
       base-url: http://localhost:8000/v1
       api-key: 123
       model-name: qwen3-1.7b
+
+# SpringDoc 配置
+springdoc:
+  api-docs:
+    enabled: true
+    path: /v3/api-docs
+  swagger-ui:
+    enabled: true
+    path: /swagger-ui.html
+  packages-to-scan: com.szq.securityanalysis.controller
+  paths-to-match: /**
+  show-actuator: false

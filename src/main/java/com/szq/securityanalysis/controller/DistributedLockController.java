@@ -1,8 +1,8 @@
 package com.szq.securityanalysis.controller;
 
 import com.szq.securityanalysis.common.utils.DistributedLockUtil;
-import io.swagger.annotations.Api;
-import io.swagger.annotations.ApiOperation;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.extern.slf4j.Slf4j;
 import org.redisson.api.RLock;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -19,7 +19,7 @@ import java.util.concurrent.TimeUnit;
  */
 @RestController
 @RequestMapping("/lock")
-@Api(tags = "分布式锁测试接口")
+@Tag(name = "分布式锁测试接口")
 @Slf4j
 public class DistributedLockController {
 
@@ -39,7 +39,7 @@ public class DistributedLockController {
      * 模拟库存扣减操作
      */
     @PostMapping("/reduceInventory")
-    @ApiOperation("扣减库存（使用分布式锁）")
+    @Operation(summary = "扣减库存（使用分布式锁）")
     public String reduceInventory(@RequestParam String productId, @RequestParam int quantity) {
         String lockKey = "lock:inventory:" + productId;
         RLock lock = null;
@@ -93,7 +93,7 @@ public class DistributedLockController {
      * 示例2：使用工具类的简化方式
      */
     @PostMapping("/simpleLock")
-    @ApiOperation("简单分布式锁示例")
+    @Operation(summary = "简单分布式锁示例")
     public String simpleLockExample(@RequestParam String businessId) {
         String lockKey = "lock:business:" + businessId;
         
@@ -128,7 +128,7 @@ public class DistributedLockController {
      * 按照请求顺序获取锁
      */
     @PostMapping("/fairLock")
-    @ApiOperation("公平锁示例")
+    @Operation(summary = "公平锁示例")
     public String fairLockExample(@RequestParam String taskId) {
         String lockKey = "lock:fair:task";
         RLock fairLock = distributedLockUtil.getFairLock(lockKey);
@@ -163,7 +163,7 @@ public class DistributedLockController {
      * 适合读多写少的场景
      */
     @GetMapping("/readData")
-    @ApiOperation("读锁示例")
+    @Operation(summary = "读锁示例")
     public String readData(@RequestParam String key) {
         String lockKey = "lock:readwrite:" + key;
         RLock readLock = distributedLockUtil.getReadLock(lockKey);
@@ -184,7 +184,7 @@ public class DistributedLockController {
     }
 
     @PostMapping("/writeData")
-    @ApiOperation("写锁示例")
+    @Operation(summary = "写锁示例")
     public String writeData(@RequestParam String key, @RequestParam String value) {
         String lockKey = "lock:readwrite:" + key;
         RLock writeLock = distributedLockUtil.getWriteLock(lockKey);
@@ -208,7 +208,7 @@ public class DistributedLockController {
      * 查询库存
      */
     @GetMapping("/inventory")
-    @ApiOperation("查询库存")
+    @Operation(summary = "查询库存")
     public Object getInventory() {
         return inventory;
     }
@@ -217,7 +217,7 @@ public class DistributedLockController {
      * 检查锁状态
      */
     @GetMapping("/lockStatus")
-    @ApiOperation("检查锁状态")
+    @Operation(summary = "检查锁状态")
     public boolean checkLockStatus(@RequestParam String lockKey) {
         return distributedLockUtil.isLocked(lockKey);
     }

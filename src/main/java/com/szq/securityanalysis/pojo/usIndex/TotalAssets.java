@@ -5,6 +5,7 @@ import com.szq.securityanalysis.common.constant.Constant;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
 
 import java.util.Date;
@@ -22,6 +23,7 @@ import java.util.Date;
 public class TotalAssets {
 
     @JsonFormat(pattern = Constant.NORMAL_DATE_FORMAT, timezone = "UTC+8")
+    @Indexed
     private Date date;
 
     private Integer value;

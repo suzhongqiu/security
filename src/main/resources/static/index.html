@@ -1,250 +1,304 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
-    <title>证券分析首页</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>证券分析平台</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            color: #fff;
+        }
+
+        .header {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            padding: 20px 40px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header h1 {
+            font-size: 24px;
+            font-weight: 600;
+            background: linear-gradient(90deg, #00d4ff, #7b2ff7);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .header-info {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .update-time {
+            color: rgba(255, 255, 255, 0.6);
+            font-size: 14px;
+        }
+
+        .nav-tabs {
+            display: flex;
+            gap: 10px;
+            margin: 20px 40px;
+            flex-wrap: wrap;
+        }
+
+        .nav-tab {
+            padding: 10px 24px;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            color: rgba(255, 255, 255, 0.7);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 14px;
+        }
+
+        .nav-tab:hover {
+            background: rgba(255, 255, 255, 0.15);
+            color: #fff;
+        }
+
+        .nav-tab.active {
+            background: linear-gradient(135deg, #00d4ff, #7b2ff7);
+            border-color: transparent;
+            color: #fff;
+        }
+
+        .dashboard {
+            padding: 20px 40px;
+        }
+
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(600px, 1fr));
+            gap: 24px;
+        }
+
+        .chart-card {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 16px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            overflow: hidden;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .chart-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+        }
+
+        .chart-card.hidden {
+            display: none;
+        }
+
+        .chart-header {
+            padding: 20px 24px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .chart-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #fff;
+        }
+
+        .chart-subtitle {
+            font-size: 12px;
+            color: rgba(255, 255, 255, 0.5);
+            margin-top: 4px;
+        }
+
+        .chart-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .chart-btn {
+            padding: 6px 12px;
+            background: rgba(255, 255, 255, 0.1);
+            border: none;
+            border-radius: 6px;
+            color: rgba(255, 255, 255, 0.8);
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .chart-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .chart-body {
+            padding: 20px;
+        }
+
+        .chart-container {
+            width: 100%;
+            height: 400px;
+        }
+
+        .loading-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 3px solid rgba(255, 255, 255, 0.1);
+            border-top-color: #00d4ff;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .stats-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .stat-card {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 12px;
+            padding: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: rgba(255, 255, 255, 0.5);
+            margin-bottom: 8px;
+        }
+
+        .stat-value {
+            font-size: 28px;
+            font-weight: 700;
+            background: linear-gradient(90deg, #00d4ff, #7b2ff7);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .stat-change {
+            font-size: 12px;
+            margin-top: 8px;
+        }
+
+        .stat-change.positive {
+            color: #4ade80;
+        }
+
+        .stat-change.negative {
+            color: #f87171;
+        }
+
+        .footer {
+            text-align: center;
+            padding: 20px;
+            color: rgba(255, 255, 255, 0.4);
+            font-size: 12px;
+        }
+
+        @media (max-width: 768px) {
+            .header {
+                padding: 15px 20px;
+                flex-direction: column;
+                gap: 10px;
+            }
+
+            .nav-tabs {
+                margin: 15px 20px;
+            }
+
+            .dashboard {
+                padding: 15px 20px;
+            }
+
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .chart-container {
+                height: 300px;
+            }
+        }
+    </style>
 </head>
 <body>
-<!--<div id="app">-->
-<!--    <span v-bind:title="message">鼠标悬浮</span>-->
-<!--</div>-->
-<div id="main" style="width: 968px;height: 485px;"></div>
-<script src="https://cdn.jsdelivr.net/npm/vue@2/dist/vue.js"></script>
-<script src="js/echarts.js"></script>
-<script src="js/jquery-3.6.0.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
-<script src="front/front.js"></script>
-<script type="text/javascript">
-    var myvue = new Vue({
-        el: "#main",
-        data: {
-            data: {}
-        },
-        watch:{
-          data(val){
-              this.draw(val);
-          }
-        },
-        // computed:{
-        //     data_t:function(){
-        //         this.draw(this.data);
-        //     }
-        // },
-        methods: {
-            draw(val){
-                let val1 = val.minusData
-                let val2 = val.twoData
-                let val3 = val.tenData
-                let myChart = echarts.init(document.getElementById('main'));
-                const option = {
-                    tooltip: {
-                        trigger: 'axis',
-                        position: function (pt) {
-                            return [pt[0], '50%'];
-                        },
-                        // formatter(params){
-                        //     const item = params[0];
-                        //     return '${item.data.day}:${item.data.value}'
-                        // }
-                    },
-                    title: {
-                        left: 'center',
-                        text: '美国国债收益率'
-                    },
-                    legend:{
-                        show: true,
-                        orient: 'vertical',
-                        right: 10,
-                        top: 20,
-                      data: ['10年期国债收益率与2年期之差', '2年期国债收益率', '10年期国债收益率']
-                    },
-                    toolbox: {
-                        feature: {
-                            dataZoom: {
-                                yAxisIndex: 'none'
-                            },
-                            restore: {},
-                            saveAsImage: {}
-                        }
-                    },
-                    xAxis: {
-                        type: 'time',
-                        boundaryGap: false
-                    },
-                    yAxis: {
-                        type: 'value',
-                        boundaryGap: [0, '100%'],
-                        // min: (value) => {
-                        //     return value.min -0.2
-                        // },
-                        // max: (value) => {
-                        //     return value.max + 0.2
-                        // }
-                    },
-                    dataZoom: [
-                        {
-                            type: 'inside',
-                            start: 90,
-                            end: 100
-                        },
-                        {
-                            start: 80,
-                            end: 100
-                        }
-                    ],
-                    series: [
-                        {
-                            name: '10-2差值',
-                            type: 'line',
-                            smooth: true,
-                            symbol: 'none',
-                            lineStyle: {width:2, color:'red'},
-                            areaStyle: {opacity:0},
-                            data: val1
-                        },
-                        {
-                            name: '2年期',
-                            type: 'line',
-                            smooth: true,
-                            symbol: 'none',
-                            lineStyle: {width:2, color: 'green'},
-                            areaStyle: {opacity:0},
-                            data: val2
-                        },
-                        {
-                            name: '10年期',
-                            type: 'line',
-                            smooth: true,
-                            symbol: 'none',
-                            lineStyle: {width:2, color: 'blue'},
-                            areaStyle: {opacity:0},
-                            data: val3
-                        }
+    <header class="header">
+        <h1>📊 证券分析平台</h1>
+        <div class="header-info">
+            <span class="update-time" id="updateTime">最后更新: --</span>
+        </div>
+    </header>
 
-                    ]
-                };
-                myChart.setOption(option);
-            },
-            // let base = +new Date(1988, 9, 3);
-            // let oneDay = 24 * 3600 * 1000;
-            // // let data = [[base, Math.random() * 300]];
-            // let data = [[base, Math.random()]];
-            // for (let i = 1; i < 20000; i++) {
-            //     let now = new Date((base += oneDay));
-            //     data.push([+now, Math.round((Math.random() - 0.5) * 20 + data[i - 1][1])]);
-            // }
-            // this.data = data
-            // console.log(this.data)
-            initChart: function () {
-                let that = this
-                $.ajax({
-                    url:  front.backend + "usEconomic/get10Minus2YearRates",
-                    type: "get",
-                    success: function (res) {
-                        console.log(res)
-                        if(res.responseCode == 200) {
-                            if(res.result != null) {
-                                let rowDataList = res.result
-                                let minusIndex = rowDataList.minusIndex
-                                let twoYearIndex = rowDataList.twoYearIndex
-                                let tenYearIndex = rowDataList.tenYearIndex
-                                let minusData = []
-                                let twoData = []
-                                let tenData = []
-                                for (let rowData of minusIndex) {
-                                    let str = rowData.date;
-                                    str = str.replace("/-/g","/")
-                                    date = new Date(str)
-                                    minusData.push([+date, rowData.percent])
-                                }
-                                for (let rowData of twoYearIndex) {
-                                    let str = rowData.date;
-                                    str = str.replace("/-/g","/")
-                                    date = new Date(str)
-                                    twoData.push([+date, rowData.percent])
-                                }
-                                for (let rowData of tenYearIndex) {
-                                    let str = rowData.date;
-                                    str = str.replace("/-/g","/")
-                                    date = new Date(str)
-                                    tenData.push([+date, rowData.percent])
-                                }
+    <nav class="nav-tabs">
+        <button class="nav-tab active" data-chart="treasury">美国国债收益率</button>
+        <button class="nav-tab" data-chart="usIndex">美股指数</button>
+        <button class="nav-tab" data-chart="chinaIndex">A股指数</button>
+        <button class="nav-tab" data-chart="economy">宏观经济</button>
+    </nav>
 
-                                that.data = {
-                                    "minusData": minusData,
-                                    "twoData": twoData,
-                                    "tenData": tenData
-                                }
+    <main class="dashboard">
+        <div class="stats-row" id="statsRow">
+        </div>
 
-                                // that.tenData = tenData
-                                // that.twoData = twoData
-                                // that.minusData = minusData
-                                // console.log(that.data)
-                            }
-                        }
-                    }
-                })
-                // const option = {
-                //     tooltip: {
-                //         trigger: 'axis',
-                //         position: function (pt) {
-                //             return [pt[0], '10%'];
-                //         }
-                //     },
-                //     title: {
-                //         left: 'center',
-                //         text: 'Large Ara Chart'
-                //     },
-                //     toolbox: {
-                //         feature: {
-                //             dataZoom: {
-                //                 yAxisIndex: 'none'
-                //             },
-                //             restore: {},
-                //             saveAsImage: {}
-                //         }
-                //     },
-                //     xAxis: {
-                //         type: 'time',
-                //         boundaryGap: false
-                //     },
-                //     yAxis: {
-                //         type: 'value',
-                //         boundaryGap: [0, '100%']
-                //     },
-                //     dataZoom: [
-                //         {
-                //             type: 'inside',
-                //             start: 0,
-                //             end: 20
-                //         },
-                //         {
-                //             start: 0,
-                //             end: 20
-                //         }
-                //     ],
-                //     series: [
-                //         {
-                //             name: 'Fake Data',
-                //             type: 'line',
-                //             smooth: true,
-                //             symbol: 'none',
-                //             areaStyle: {},
-                //             data: this.data
-                //         }
-                //     ]
-                // };
-                // myChart.setOption(option);
-            }
-        },
-        mounted:function () {
-          this.$nextTick(function (){
-              this.initChart()
-          })
-        }
-    })
+        <div class="charts-grid">
+            <div class="chart-card" id="treasuryChart">
+                <div class="chart-header">
+                    <div>
+                        <div class="chart-title">美国国债收益率曲线</div>
+                        <div class="chart-subtitle">10年期与2年期国债收益率及利差</div>
+                    </div>
+                    <div class="chart-actions">
+                        <button class="chart-btn" onclick="refreshChart('treasury')">刷新</button>
+                        <button class="chart-btn" onclick="toggleFullscreen('treasuryChart')">全屏</button>
+                    </div>
+                </div>
+                <div class="chart-body">
+                    <div class="chart-container" id="treasuryChartContainer"></div>
+                </div>
+            </div>
+        </div>
+    </main>
 
-</script>
+    <footer class="footer">
+        <p>证券分析平台 © 2024 | 数据仅供参考，不构成投资建议</p>
+    </footer>
 
+    <script src="js/echarts.js"></script>
+    <script src="js/jquery-3.6.0.min.js"></script>
+    <script src="front/front.js"></script>
+    <script src="front/dashboard.js"></script>
 </body>
 </html>

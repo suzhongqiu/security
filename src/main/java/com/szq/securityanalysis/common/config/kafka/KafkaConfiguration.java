@@ -1,4 +1,4 @@
-package com.szq.securityanalysis.common.config;
+package com.szq.securityanalysis.common.config.kafka;
 
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Bean;
@@ -25,10 +25,15 @@ public class KafkaConfiguration {
 
         log.warn("kafkaErrorHandler begin to Handle");
 
-        // <1> 创建 DeadLetterPublishingRecoverer 对象
-        ConsumerRecordRecoverer recoverer = new DeadLetterPublishingRecoverer(template);
+        // <1> 创建日志记录的恢复器（替代死信队列）
+        ConsumerRecordRecoverer recoverer = (record, exception) -> {
+            log.error("消息处理失败，已达到最大重试次数。主题: {}, 分区: {}, 偏移量: {}, 消息内容: {}",
+                    record.topic(), record.partition(), record.offset(), record.value(), exception);
+        };
+        
         // <2> 创建 FixedBackOff 对象   设置重试间隔 10秒 次数为 3次
         BackOff backOff = new FixedBackOff(10 * 1000L, 3L);
+        
         // <3> 创建 SeekToCurrentErrorHandler 对象
         return new SeekToCurrentErrorHandler(recoverer, backOff);
     }
